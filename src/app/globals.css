@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+/*
+  Cauda — Solana long-tail market terminal.
+  Design language: a quiet, dense "trading desk" surface. Warm near-black,
+  hairline dividers, monospace numerals, one signature amber accent used
+  sparingly for signal. Up/down use a refined emerald/coral, never pure
+  red/green. The comet motif (a token's tail) runs through the brand.
+*/
+
+@theme {
+  --color-bg: #0a0b0d;
+  --color-bg-raised: #101217;
+  --color-bg-sunken: #070809;
+  --color-panel: #0e1014;
+  --color-line: rgba(255, 255, 255, 0.07);
+  --color-line-strong: rgba(255, 255, 255, 0.13);
+
+  --color-ink: #e9e7e1;
+  --color-ink-dim: #9a9ca3;
+  --color-ink-faint: #63656c;
+
+  --color-amber: #f6b73c;
+  --color-amber-deep: #c9892a;
+  --color-up: #43d49b;
+  --color-down: #ff6b7a;
+  --color-violet: #9a8cff;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
+
+  --radius-panel: 14px;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-image:
+    radial-gradient(
+      1100px 460px at 78% -8%,
+      rgba(246, 183, 60, 0.07),
+      transparent 60%
+    ),
+    radial-gradient(
+      760px 420px at 6% 2%,
+      rgba(154, 140, 255, 0.05),
+      transparent 55%
+    );
+  background-attachment: fixed;
+}
+
+/* Numerals: tabular + mono everywhere they appear in data. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+.hairline {
+  border-color: var(--color-line);
+}
+
+/* Thin custom scrollbar for the dense table. */
+.scroll-thin::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.row-in {
+  animation: row-in 0.3s ease both;
+}
+
+/* Comet streak used in the wordmark. */
+.comet {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-amber-deep) 40%,
+    var(--color-amber) 100%
+  );
+}
