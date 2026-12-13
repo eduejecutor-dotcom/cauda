@@ -6,6 +6,7 @@ import Sparkline from "./Sparkline";
 import Avatar from "./Avatar";
 import { Pct, FlagChip, TierBadge, SignalMeter } from "./bits";
 import { fmtPrice, fmtUsdCompact, fmtRatio } from "@/lib/format";
+import { readToken } from "@/lib/read";
 
 type Range = "1" | "7" | "30" | "90";
 
@@ -121,6 +122,17 @@ export default function DetailDrawer({
           <div className="mb-3 flex items-center justify-between rounded-lg border border-line bg-bg-sunken px-3 py-2.5">
             <span className="text-[12px] text-ink-dim">Long-tail signal</span>
             <SignalMeter value={token.signal} />
+          </div>
+          <div className="mb-3 rounded-lg border border-line bg-bg-sunken p-3">
+            <div className="mb-1 flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-amber">The read</span>
+              <span className="text-[10px] text-ink-faint">
+                · a data point, not a call
+              </span>
+            </div>
+            <p className="text-[11.5px] leading-relaxed text-ink-dim">
+              {readToken(token)}
+            </p>
           </div>
         </div>
 

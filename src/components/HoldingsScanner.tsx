@@ -5,6 +5,7 @@ import type { ScoredToken } from "@/lib/types";
 import Avatar from "./Avatar";
 import { SignalMeter, Pct } from "./bits";
 import { fmtUsdCompact } from "@/lib/format";
+import { readHoldings } from "@/lib/read";
 
 interface WalletHolding {
   token: ScoredToken;
@@ -124,6 +125,43 @@ export default function HoldingsScanner({
                   </li>
                 ))}
               </ul>
+
+              {(() => {
+                const read = readHoldings(
+                  data.holdings,
+                  data.totalValueUsd,
+                  data.untracked,
+                );
+                if (read.lines.length === 0) return null;
+                return (
+                  <div className="mt-3 rounded-lg border border-line bg-bg-sunken p-3">
+                    <div className="mb-1.5 flex items-center gap-1.5">
+                      <span className="text-[11px] font-medium text-amber">
+                        The read
+                      </span>
+                      <span className="text-[10px] text-ink-faint">
+                        · a data point, not a call
+                      </span>
+                    </div>
+                    <ul className="space-y-1">
+                      {read.lines.map((line, i) => (
+                        <li
+                          key={i}
+                          className="flex gap-1.5 text-[11px] leading-relaxed text-ink-dim"
+                        >
+                          <span className="text-ink-faint">—</span>
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
+                      A plain-language summary of the public data on these
+                      tokens. Describes their current state only — not financial
+                      advice or a suggestion to act.
+                    </p>
+                  </div>
+                );
+              })()}
             </>
           )}
         </div>
