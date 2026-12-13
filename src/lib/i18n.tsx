@@ -226,7 +226,7 @@ const EN: Dict = {
     "deep-discount": "More than 85% below its all-time high.",
   },
   footer: {
-    dataPrefix: "Data:",
+    dataPrefix: "Data by",
     tierSuffix: (t) =>
       `${t} tier. Built for the CoinGecko × Superteam Long Tail hackathon.`,
     nfa: "Not financial advice.",
@@ -355,7 +355,7 @@ const ES: Dict = {
     "deep-discount": "Más de 85% bajo su máximo histórico.",
   },
   footer: {
-    dataPrefix: "Datos:",
+    dataPrefix: "Data by",
     tierSuffix: (t) =>
       `tier ${t}. Hecho para el hackathon Long Tail de CoinGecko × Superteam.`,
     nfa: "No es consejo financiero.",
