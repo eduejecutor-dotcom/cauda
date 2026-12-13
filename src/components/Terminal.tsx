@@ -225,11 +225,38 @@ function Header({
 
 function Wordmark() {
   return (
-    <div className="flex items-center gap-2">
-      <span className="relative inline-block h-2 w-2 rounded-full bg-amber">
-        <span className="comet absolute right-1.5 top-1/2 h-[2px] w-9 -translate-y-1/2 rounded-full" />
-      </span>
-      <span className="ml-9 text-2xl font-semibold tracking-tight text-ink">
+    <div className="flex items-center gap-2.5">
+      <svg
+        width="38"
+        height="33"
+        viewBox="0 0 112 96"
+        fill="none"
+        aria-label="Cauda"
+        className="shrink-0"
+      >
+        <defs>
+          <linearGradient
+            id="caudaTail"
+            x1="0"
+            y1="0"
+            x2="112"
+            y2="0"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop stopColor="var(--color-amber)" />
+            <stop offset="1" stopColor="var(--color-amber)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M6 78 C 16 78 20 20 32 20 C 44 20 46 62 60 70 C 74 78 90 74 106 74"
+          stroke="url(#caudaTail)"
+          strokeWidth="7"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <circle cx="32" cy="20" r="8" fill="var(--color-amber)" />
+      </svg>
+      <span className="text-2xl font-semibold tracking-tight text-ink">
         Cauda
       </span>
     </div>
