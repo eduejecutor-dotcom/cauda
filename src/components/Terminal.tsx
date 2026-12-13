@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   MarketsResponse,
   GlobalResponse,
@@ -70,6 +70,33 @@ export default function Terminal() {
     const t = setInterval(load, 60_000);
     return () => clearInterval(t);
   }, [load]);
+
+  // Capture the shared ?token=<id> from the URL at first render, before any
+  // effect can rewrite the query string.
+  const [initialToken] = useState(() =>
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("token")
+      : null,
+  );
+
+  // Open that token once the market data has loaded.
+  const openedFromUrl = useRef(false);
+  useEffect(() => {
+    if (!data || openedFromUrl.current || !initialToken) return;
+    const tok = [...data.tokens, ...data.majors].find(
+      (t) => t.id === initialToken,
+    );
+    if (tok) setSelected(tok);
+    openedFromUrl.current = true;
+  }, [data, initialToken]);
+
+  // Keep the URL in sync with the open token, so it's always shareable.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (selected) url.searchParams.set("token", selected.id);
+    else url.searchParams.delete("token");
+    window.history.replaceState(null, "", url.toString());
+  }, [selected]);
 
   const onSort = useCallback((key: SortKey) => {
     setSort((s) =>

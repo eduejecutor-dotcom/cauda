@@ -167,7 +167,13 @@ export default function DetailDrawer({
               {readToken(token, lang)}
             </p>
           </div>
-          <ChainPanel chain={chain} loading={chainLoading} t={tr} />
+          <ChainPanel
+            chain={chain}
+            loading={chainLoading}
+            t={tr}
+            token={token}
+            lang={lang}
+          />
         </div>
 
         {token.flags.length > 0 && (
@@ -258,16 +264,27 @@ function ChainPanel({
   chain,
   loading,
   t,
+  token,
+  lang,
 }: {
   chain: ChainResp | null;
   loading: boolean;
   t: Dict;
+  token: ScoredToken;
+  lang: "en" | "es";
 }) {
   const ready =
     chain &&
     !chain.error &&
     chain.mintAuthorityRenounced !== undefined &&
     chain.freezeAuthorityNone !== undefined;
+  const level: ChainRisk = ready
+    ? chainRisk(
+        !!chain.mintAuthorityRenounced,
+        !!chain.freezeAuthorityNone,
+        chain.top10Pct,
+      )
+    : "ok";
   return (
     <div className="mb-3 rounded-lg border border-line bg-bg-sunken p-3">
       <div className="mb-2 flex items-center gap-1.5">
@@ -282,14 +299,10 @@ function ChainPanel({
         <p className="text-[11px] text-ink-faint">{t.chain.unavailable}</p>
       ) : (
         <>
-          <RiskFlag
-            level={chainRisk(
-              !!chain.mintAuthorityRenounced,
-              !!chain.freezeAuthorityNone,
-              chain.top10Pct,
-            )}
-            t={t}
-          />
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <RiskFlag level={level} t={t} />
+            <ShareX token={token} level={level} t={t} lang={lang} />
+          </div>
           <div className="space-y-1.5">
             <ChainRow
               label={t.chain.mintAuth}
@@ -324,18 +337,11 @@ function ChainPanel({
             </div>
           )}
           <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-            {(() => {
-              const lv = chainRisk(
-                !!chain.mintAuthorityRenounced,
-                !!chain.freezeAuthorityNone,
-                chain.top10Pct,
-              );
-              return lv === "risk"
-                ? t.chain.riskText
-                : lv === "caution"
-                  ? t.chain.cautionText
-                  : t.chain.okText;
-            })()}
+            {level === "risk"
+              ? t.chain.riskText
+              : level === "caution"
+                ? t.chain.cautionText
+                : t.chain.okText}
           </p>
         </>
       )}
@@ -364,10 +370,56 @@ function RiskFlag({ level, t }: { level: ChainRisk; t: Dict }) {
   const m = meta[level];
   return (
     <div
-      className={`mb-2.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${m.cls}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${m.cls}`}
     >
       <span className="text-[12px] leading-none">{m.emoji}</span>
       {m.label}
     </div>
+  );
+}
+
+function ShareX({
+  token,
+  level,
+  t,
+  lang,
+}: {
+  token: ScoredToken;
+  level: ChainRisk;
+  t: Dict;
+  lang: "en" | "es";
+}) {
+  const emoji = { ok: "🟢", caution: "🟠", risk: "🔴" }[level];
+  const label = {
+    ok: t.chain.flagOk,
+    caution: t.chain.flagCaution,
+    risk: t.chain.flagRisk,
+  }[level];
+  const origin =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : "https://cauda-plum.vercel.app";
+  const link = `${origin}/?token=${encodeURIComponent(token.id)}`;
+  const text = t.drawer.shareText(
+    token.symbol,
+    Math.round(token.signal),
+    ` · ${emoji} ${label}`,
+  );
+  const href = `https://x.com/intent/tweet?text=${encodeURIComponent(
+    text,
+  )}&url=${encodeURIComponent(link)}`;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-white/5 px-2.5 py-1 text-[11px] text-ink-dim transition hover:border-amber/40 hover:text-amber"
+      aria-label={t.drawer.shareOnX}
+    >
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+      {t.drawer.shareOnX}
+    </a>
   );
 }

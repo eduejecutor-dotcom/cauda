@@ -102,6 +102,8 @@ export interface Dict {
       fromAtl: string;
     };
     viewOn: (sym: string) => string;
+    shareOnX: string;
+    shareText: (sym: string, signal: number, verdict: string) => string;
     disclaimer: string;
   };
   chain: {
@@ -234,6 +236,9 @@ const EN: Dict = {
       fromAtl: "From ATL",
     },
     viewOn: (sym) => `View ${sym} on CoinGecko →`,
+    shareOnX: "Share on X",
+    shareText: (sym, signal, verdict) =>
+      `$${sym} on Cauda · signal ${signal}/100${verdict}. Solana's long tail, scored, with an on-chain rug check 👇 #Solana`,
     disclaimer:
       "Signals are deterministic math over public CoinGecko fields, for discovery only. Not financial advice.",
   },
@@ -384,6 +389,9 @@ const ES: Dict = {
       fromAtl: "Desde ATL",
     },
     viewOn: (sym) => `Ver ${sym} en CoinGecko →`,
+    shareOnX: "Compartir en X",
+    shareText: (sym, signal, verdict) =>
+      `$${sym} en Cauda · señal ${signal}/100${verdict}. La cola larga de Solana, puntuada, con chequeo on-chain anti-rug 👇 #Solana`,
     disclaimer:
       "Las señales son matemática determinista sobre datos públicos de CoinGecko, solo para descubrir. No es consejo financiero.",
   },
