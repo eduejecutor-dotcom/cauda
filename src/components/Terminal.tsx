@@ -423,7 +423,7 @@ function Controls({
             stroke="currentColor"
             strokeWidth="2.2"
             strokeLinecap="round"
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim"
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-amber"
           >
             <circle cx="11" cy="11" r="7" />
             <path d="m21 21-4.3-4.3" />
@@ -432,7 +432,7 @@ function Controls({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.searchPlaceholder}
-            className="w-44 rounded-lg border border-line-strong bg-bg-sunken py-1.5 pl-8 pr-3 text-[13px] text-ink outline-none transition placeholder:text-ink-dim focus:border-amber/60 focus:ring-2 focus:ring-amber/25"
+            className="w-48 rounded-lg border border-amber/40 bg-amber/[0.06] py-1.5 pl-8 pr-3 text-[13px] text-ink outline-none transition placeholder:text-ink-dim focus:border-amber/80 focus:bg-amber/10 focus:ring-2 focus:ring-amber/25"
           />
         </div>
       </div>
