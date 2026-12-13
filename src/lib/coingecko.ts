@@ -125,6 +125,17 @@ export async function getSolanaMarkets(pages = 2): Promise<RawMarket[]> {
   return out;
 }
 
+/** Market rows for a specific set of CoinGecko ids (e.g. for a share card). */
+export async function getMarketsByIds(ids: string[]): Promise<RawMarket[]> {
+  if (ids.length === 0) return [];
+  return cg<RawMarket[]>(
+    `/coins/markets?vs_currency=usd&ids=${ids.map(encodeURIComponent).join(",")}` +
+      `&order=market_cap_desc&per_page=50&page=1` +
+      `&sparkline=false&price_change_percentage=1h,24h,7d`,
+    { revalidate: 120 },
+  );
+}
+
 /** Majors for the breadth benchmark (BTC -> the long tail). */
 export async function getMajors(): Promise<RawMarket[]> {
   return cg<RawMarket[]>(

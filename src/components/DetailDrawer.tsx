@@ -399,7 +399,7 @@ function ShareX({
     typeof window !== "undefined"
       ? window.location.origin
       : "https://cauda-plum.vercel.app";
-  const link = `${origin}/?token=${encodeURIComponent(token.id)}`;
+  const link = `${origin}/token/${encodeURIComponent(token.id)}`;
   const text = t.drawer.shareText(
     token.symbol,
     Math.round(token.signal),

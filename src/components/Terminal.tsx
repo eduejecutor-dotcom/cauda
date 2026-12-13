@@ -33,7 +33,11 @@ const TIER_KEY: Record<TailTier, "majors" | "mid" | "tail" | "micro"> = {
   micro: "micro",
 };
 
-export default function Terminal() {
+export default function Terminal({
+  initialTokenId,
+}: {
+  initialTokenId?: string;
+} = {}) {
   const [data, setData] = useState<MarketsResponse | null>(null);
   const [glob, setGlob] = useState<GlobalResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,10 +77,12 @@ export default function Terminal() {
 
   // Capture the shared ?token=<id> from the URL at first render, before any
   // effect can rewrite the query string.
-  const [initialToken] = useState(() =>
-    typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search).get("token")
-      : null,
+  const [initialToken] = useState(
+    () =>
+      initialTokenId ??
+      (typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("token")
+        : null),
   );
 
   // Open that token once the market data has loaded.

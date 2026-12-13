@@ -1,4 +1,20 @@
 import type { RawMarket } from "./coingecko";
+import type { ChainCheck } from "./solana";
+
+/** Deterministic mock on-chain check (CAUDA_MOCK=1 only). */
+export function mockChainCheck(id: string): ChainCheck {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const top = 0.08 + ((h >>> 3) % 70) / 100;
+  return {
+    mint: "MockMint" + (h % 9999),
+    token2022: h % 11 === 0,
+    mintAuthorityRenounced: h % 5 !== 0,
+    freezeAuthorityNone: h % 7 !== 0,
+    topHolderPct: top,
+    top10Pct: Math.min(0.98, top + 0.12 + ((h >>> 7) % 22) / 100),
+  };
+}
 
 /**
  * Deterministic mock Solana-ecosystem feed. Used only when CAUDA_MOCK=1, so
