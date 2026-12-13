@@ -170,19 +170,39 @@ export function readToken(t: ScoredToken, lang: Lang = "en"): string {
 
 export type ChainRisk = "ok" | "caution" | "risk";
 
+export interface ChainVerdict {
+  level: ChainRisk;
+  /** True when an open authority is almost certainly a bridge, not a rug. */
+  bridged: boolean;
+}
+
+/** A large global market cap with an open authority is a bridge tell. */
+const BRIDGED_CAP = 500_000_000;
+
 /**
- * Three-level rug verdict from the on-chain check. Open mint or freeze
- * authority is a known rug vector (red). Clean authorities but very
- * concentrated ownership is a caution (thin float / dump risk). Otherwise ok.
+ * On-chain verdict. Open mint or freeze authority is a known rug vector
+ * (red) — UNLESS the asset is large/established, in which case the open
+ * authority is almost certainly a bridge minting a wrapped version, not a
+ * scam (bridged). Clean authorities but very concentrated ownership is a
+ * caution (thin float / dump risk). Otherwise ok.
  */
-export function chainRisk(
+export function chainVerdict(
   mintAuthorityRenounced: boolean,
   freezeAuthorityNone: boolean,
   top10Pct: number | null | undefined,
-): ChainRisk {
-  if (!mintAuthorityRenounced || !freezeAuthorityNone) return "risk";
-  if (typeof top10Pct === "number" && top10Pct >= 0.85) return "caution";
-  return "ok";
+  marketCap: number | null | undefined,
+): ChainVerdict {
+  const openAuthority = !mintAuthorityRenounced || !freezeAuthorityNone;
+  if (openAuthority) {
+    const likelyBridged =
+      typeof marketCap === "number" && marketCap >= BRIDGED_CAP;
+    return likelyBridged
+      ? { level: "caution", bridged: true }
+      : { level: "risk", bridged: false };
+  }
+  if (typeof top10Pct === "number" && top10Pct >= 0.85)
+    return { level: "caution", bridged: false };
+  return { level: "ok", bridged: false };
 }
 
 export interface HoldingLite {

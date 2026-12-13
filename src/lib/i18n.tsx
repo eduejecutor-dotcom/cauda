@@ -121,9 +121,11 @@ export interface Dict {
     flagOk: string;
     flagCaution: string;
     flagRisk: string;
+    flagBridged: string;
     okText: string;
     cautionText: string;
     riskText: string;
+    bridgedText: string;
     loading: string;
     unavailable: string;
   };
@@ -257,9 +259,11 @@ const EN: Dict = {
     flagOk: "OK",
     flagCaution: "Caution",
     flagRisk: "High rug risk",
+    flagBridged: "Bridged asset",
     okText: "No mint or freeze authority, ownership not overly concentrated — the classic rug vectors are closed.",
     cautionText: "Authorities are clean, but ownership is highly concentrated — thin float, dump risk.",
     riskText: "An open authority (mint or freeze) is a known rug vector. Look very closely.",
+    bridgedText: "This looks like a bridged / wrapped version of an established asset — the open authority is almost certainly the bridge, not a malicious issuer. Still, verify the token's origin.",
     loading: "reading the chain…",
     unavailable: "On-chain data unavailable for this token.",
   },
@@ -410,9 +414,11 @@ const ES: Dict = {
     flagOk: "OK",
     flagCaution: "Precaución",
     flagRisk: "Alto riesgo de rug",
+    flagBridged: "Activo bridgeado",
     okText: "Sin autoridad de mint ni freeze, y sin concentración excesiva — los vectores clásicos de rug están cerrados.",
     cautionText: "Las autoridades están limpias, pero la propiedad está muy concentrada — float delgado, riesgo de dump.",
     riskText: "Una autoridad abierta (mint o freeze) es un vector de rug conocido. Míralo muy de cerca.",
+    bridgedText: "Esto parece una versión bridgeada / wrapped de un activo establecido — la autoridad abierta casi seguro es el puente, no un emisor malicioso. Igual, verifica el origen del token.",
     loading: "leyendo la cadena…",
     unavailable: "Datos on-chain no disponibles para este token.",
   },

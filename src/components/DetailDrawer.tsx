@@ -6,7 +6,7 @@ import Sparkline from "./Sparkline";
 import Avatar from "./Avatar";
 import { Pct, FlagChip, TierBadge, SignalMeter } from "./bits";
 import { fmtPrice, fmtUsdCompact, fmtRatio } from "@/lib/format";
-import { readToken, chainRisk, type ChainRisk } from "@/lib/read";
+import { readToken, chainVerdict, type ChainRisk } from "@/lib/read";
 import { useLang, type Dict } from "@/lib/i18n";
 
 type Range = "1" | "7" | "30" | "90";
@@ -278,13 +278,16 @@ function ChainPanel({
     !chain.error &&
     chain.mintAuthorityRenounced !== undefined &&
     chain.freezeAuthorityNone !== undefined;
-  const level: ChainRisk = ready
-    ? chainRisk(
+  const verdict = ready
+    ? chainVerdict(
         !!chain.mintAuthorityRenounced,
         !!chain.freezeAuthorityNone,
         chain.top10Pct,
+        token.marketCap,
       )
-    : "ok";
+    : { level: "ok" as ChainRisk, bridged: false };
+  const level = verdict.level;
+  const bridged = verdict.bridged;
   return (
     <div className="mb-3 rounded-lg border border-line bg-bg-sunken p-3">
       <div className="mb-2 flex items-center gap-1.5">
@@ -300,8 +303,14 @@ function ChainPanel({
       ) : (
         <>
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <RiskFlag level={level} t={t} />
-            <ShareX token={token} level={level} t={t} lang={lang} />
+            <RiskFlag level={level} bridged={bridged} t={t} />
+            <ShareX
+              token={token}
+              level={level}
+              bridged={bridged}
+              t={t}
+              lang={lang}
+            />
           </div>
           <div className="space-y-1.5">
             <ChainRow
@@ -337,11 +346,13 @@ function ChainPanel({
             </div>
           )}
           <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-            {level === "risk"
-              ? t.chain.riskText
-              : level === "caution"
-                ? t.chain.cautionText
-                : t.chain.okText}
+            {bridged
+              ? t.chain.bridgedText
+              : level === "risk"
+                ? t.chain.riskText
+                : level === "caution"
+                  ? t.chain.cautionText
+                  : t.chain.okText}
           </p>
         </>
       )}
@@ -349,7 +360,15 @@ function ChainPanel({
   );
 }
 
-function RiskFlag({ level, t }: { level: ChainRisk; t: Dict }) {
+function RiskFlag({
+  level,
+  bridged,
+  t,
+}: {
+  level: ChainRisk;
+  bridged: boolean;
+  t: Dict;
+}) {
   const meta: Record<ChainRisk, { emoji: string; label: string; cls: string }> = {
     ok: {
       emoji: "🟢",
@@ -368,12 +387,13 @@ function RiskFlag({ level, t }: { level: ChainRisk; t: Dict }) {
     },
   };
   const m = meta[level];
+  const label = bridged ? t.chain.flagBridged : m.label;
   return (
     <div
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${m.cls}`}
     >
       <span className="text-[12px] leading-none">{m.emoji}</span>
-      {m.label}
+      {label}
     </div>
   );
 }
@@ -381,20 +401,24 @@ function RiskFlag({ level, t }: { level: ChainRisk; t: Dict }) {
 function ShareX({
   token,
   level,
+  bridged,
   t,
   lang,
 }: {
   token: ScoredToken;
   level: ChainRisk;
+  bridged: boolean;
   t: Dict;
   lang: "en" | "es";
 }) {
   const emoji = { ok: "🟢", caution: "🟠", risk: "🔴" }[level];
-  const label = {
-    ok: t.chain.flagOk,
-    caution: t.chain.flagCaution,
-    risk: t.chain.flagRisk,
-  }[level];
+  const label = bridged
+    ? t.chain.flagBridged
+    : {
+        ok: t.chain.flagOk,
+        caution: t.chain.flagCaution,
+        risk: t.chain.flagRisk,
+      }[level];
   const origin =
     typeof window !== "undefined"
       ? window.location.origin

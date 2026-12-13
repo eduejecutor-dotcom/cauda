@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { getMarketsByIds, getSolanaIdMintMap } from "@/lib/coingecko";
 import { scoreToken, type TailTier } from "@/lib/scoring";
 import { chainCheck } from "@/lib/solana";
-import { chainRisk, type ChainRisk } from "@/lib/read";
+import { chainVerdict, type ChainRisk } from "@/lib/read";
 import { isMock } from "@/lib/env";
 import { mockMarkets, mockChainCheck } from "@/lib/mock";
 import { fmtPrice, fmtPct, fmtUsdCompact } from "@/lib/format";
@@ -103,6 +103,7 @@ export async function tokenCard(id: string) {
 
   // ---- on-chain verdict (best effort) ----
   let level: ChainRisk | null = null;
+  let bridged = false;
   try {
     const chain = isMock()
       ? mockChainCheck(id)
@@ -110,12 +111,16 @@ export async function tokenCard(id: string) {
           const mint = (await getSolanaIdMintMap()).get(id);
           return mint ? await chainCheck(mint) : null;
         })();
-    if (chain)
-      level = chainRisk(
+    if (chain) {
+      const v = chainVerdict(
         chain.mintAuthorityRenounced,
         chain.freezeAuthorityNone,
         chain.top10Pct,
+        t.marketCap,
       );
+      level = v.level;
+      bridged = v.bridged;
+    }
   } catch {
     /* ignore */
   }
@@ -253,7 +258,7 @@ export async function tokenCard(id: string) {
                   }}
                 />
                 <div style={{ display: "flex", fontSize: 26, color: VERDICT[level].color, fontWeight: 600 }}>
-                  {VERDICT[level].label}
+                  {bridged ? "On-chain: Bridged asset" : VERDICT[level].label}
                 </div>
               </div>
             )}
