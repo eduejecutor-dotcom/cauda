@@ -168,6 +168,23 @@ export function readToken(t: ScoredToken, lang: Lang = "en"): string {
   return sentences.join(" ");
 }
 
+export type ChainRisk = "ok" | "caution" | "risk";
+
+/**
+ * Three-level rug verdict from the on-chain check. Open mint or freeze
+ * authority is a known rug vector (red). Clean authorities but very
+ * concentrated ownership is a caution (thin float / dump risk). Otherwise ok.
+ */
+export function chainRisk(
+  mintAuthorityRenounced: boolean,
+  freezeAuthorityNone: boolean,
+  top10Pct: number | null | undefined,
+): ChainRisk {
+  if (!mintAuthorityRenounced || !freezeAuthorityNone) return "risk";
+  if (typeof top10Pct === "number" && top10Pct >= 0.85) return "caution";
+  return "ok";
+}
+
 export interface HoldingLite {
   token: ScoredToken;
   valueUsd: number | null;

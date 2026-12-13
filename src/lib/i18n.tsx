@@ -116,8 +116,12 @@ export interface Dict {
     topHolder: string;
     top10: string;
     poolsNote: string;
-    clean: string;
-    caution: string;
+    flagOk: string;
+    flagCaution: string;
+    flagRisk: string;
+    okText: string;
+    cautionText: string;
+    riskText: string;
     loading: string;
     unavailable: string;
   };
@@ -245,8 +249,12 @@ const EN: Dict = {
     topHolder: "Top holder",
     top10: "Top 10",
     poolsNote: "includes liquidity pools & exchanges",
-    clean: "No mint or freeze authority — the classic rug vectors are closed.",
-    caution: "Open authority present — a known rug vector. Look closely.",
+    flagOk: "OK",
+    flagCaution: "Caution",
+    flagRisk: "High rug risk",
+    okText: "No mint or freeze authority, ownership not overly concentrated — the classic rug vectors are closed.",
+    cautionText: "Authorities are clean, but ownership is highly concentrated — thin float, dump risk.",
+    riskText: "An open authority (mint or freeze) is a known rug vector. Look very closely.",
     loading: "reading the chain…",
     unavailable: "On-chain data unavailable for this token.",
   },
@@ -391,8 +399,12 @@ const ES: Dict = {
     topHolder: "Mayor holder",
     top10: "Top 10",
     poolsNote: "incluye pools de liquidez y exchanges",
-    clean: "Sin autoridad de mint ni freeze — los vectores clásicos de rug están cerrados.",
-    caution: "Hay autoridad abierta — un vector de rug conocido. Míralo de cerca.",
+    flagOk: "OK",
+    flagCaution: "Precaución",
+    flagRisk: "Alto riesgo de rug",
+    okText: "Sin autoridad de mint ni freeze, y sin concentración excesiva — los vectores clásicos de rug están cerrados.",
+    cautionText: "Las autoridades están limpias, pero la propiedad está muy concentrada — float delgado, riesgo de dump.",
+    riskText: "Una autoridad abierta (mint o freeze) es un vector de rug conocido. Míralo muy de cerca.",
     loading: "leyendo la cadena…",
     unavailable: "Datos on-chain no disponibles para este token.",
   },

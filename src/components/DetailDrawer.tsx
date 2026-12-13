@@ -6,7 +6,7 @@ import Sparkline from "./Sparkline";
 import Avatar from "./Avatar";
 import { Pct, FlagChip, TierBadge, SignalMeter } from "./bits";
 import { fmtPrice, fmtUsdCompact, fmtRatio } from "@/lib/format";
-import { readToken } from "@/lib/read";
+import { readToken, chainRisk, type ChainRisk } from "@/lib/read";
 import { useLang, type Dict } from "@/lib/i18n";
 
 type Range = "1" | "7" | "30" | "90";
@@ -282,6 +282,14 @@ function ChainPanel({
         <p className="text-[11px] text-ink-faint">{t.chain.unavailable}</p>
       ) : (
         <>
+          <RiskFlag
+            level={chainRisk(
+              !!chain.mintAuthorityRenounced,
+              !!chain.freezeAuthorityNone,
+              chain.top10Pct,
+            )}
+            t={t}
+          />
           <div className="space-y-1.5">
             <ChainRow
               label={t.chain.mintAuth}
@@ -316,12 +324,50 @@ function ChainPanel({
             </div>
           )}
           <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-            {chain.mintAuthorityRenounced && chain.freezeAuthorityNone
-              ? t.chain.clean
-              : t.chain.caution}
+            {(() => {
+              const lv = chainRisk(
+                !!chain.mintAuthorityRenounced,
+                !!chain.freezeAuthorityNone,
+                chain.top10Pct,
+              );
+              return lv === "risk"
+                ? t.chain.riskText
+                : lv === "caution"
+                  ? t.chain.cautionText
+                  : t.chain.okText;
+            })()}
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+function RiskFlag({ level, t }: { level: ChainRisk; t: Dict }) {
+  const meta: Record<ChainRisk, { emoji: string; label: string; cls: string }> = {
+    ok: {
+      emoji: "🟢",
+      label: t.chain.flagOk,
+      cls: "border-up/40 bg-up/10 text-up",
+    },
+    caution: {
+      emoji: "🟠",
+      label: t.chain.flagCaution,
+      cls: "border-amber/40 bg-amber/10 text-amber",
+    },
+    risk: {
+      emoji: "🔴",
+      label: t.chain.flagRisk,
+      cls: "border-down/40 bg-down/10 text-down",
+    },
+  };
+  const m = meta[level];
+  return (
+    <div
+      className={`mb-2.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${m.cls}`}
+    >
+      <span className="text-[12px] leading-none">{m.emoji}</span>
+      {m.label}
     </div>
   );
 }
