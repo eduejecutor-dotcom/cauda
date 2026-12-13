@@ -171,6 +171,19 @@ export async function getSolanaMintMap(): Promise<
   return map;
 }
 
+/** Reverse of the mint map: CoinGecko coin id -> Solana SPL mint address. */
+export async function getSolanaIdMintMap(): Promise<Map<string, string>> {
+  const list = await cg<CoinListEntry[]>(`/coins/list?include_platform=true`, {
+    revalidate: 3600,
+  });
+  const map = new Map<string, string>();
+  for (const c of list) {
+    const mint = c.platforms?.solana;
+    if (mint && mint.length > 0) map.set(c.id, mint);
+  }
+  return map;
+}
+
 export interface MarketChart {
   prices: [number, number][];
   total_volumes: [number, number][];

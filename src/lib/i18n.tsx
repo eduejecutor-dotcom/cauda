@@ -104,6 +104,23 @@ export interface Dict {
     viewOn: (sym: string) => string;
     disclaimer: string;
   };
+  chain: {
+    title: string;
+    note: string;
+    mintAuth: string;
+    freezeAuth: string;
+    renounced: string;
+    mintOpen: string;
+    freezeNone: string;
+    freezePresent: string;
+    topHolder: string;
+    top10: string;
+    poolsNote: string;
+    clean: string;
+    caution: string;
+    loading: string;
+    unavailable: string;
+  };
   flagTips: Record<Flag, string>;
   footer: { dataPrefix: string; tierSuffix: (t: string) => string; nfa: string };
 }
@@ -215,6 +232,23 @@ const EN: Dict = {
     viewOn: (sym) => `View ${sym} on CoinGecko →`,
     disclaimer:
       "Signals are deterministic math over public CoinGecko fields, for discovery only. Not financial advice.",
+  },
+  chain: {
+    title: "Chain check",
+    note: "· read live from Solana",
+    mintAuth: "Mint authority",
+    freezeAuth: "Freeze authority",
+    renounced: "Renounced",
+    mintOpen: "Open — more supply can be minted",
+    freezeNone: "None",
+    freezePresent: "Present — balances can be frozen",
+    topHolder: "Top holder",
+    top10: "Top 10",
+    poolsNote: "includes liquidity pools & exchanges",
+    clean: "No mint or freeze authority — the classic rug vectors are closed.",
+    caution: "Open authority present — a known rug vector. Look closely.",
+    loading: "reading the chain…",
+    unavailable: "On-chain data unavailable for this token.",
   },
   flagTips: {
     "hot-flow":
@@ -344,6 +378,23 @@ const ES: Dict = {
     viewOn: (sym) => `Ver ${sym} en CoinGecko →`,
     disclaimer:
       "Las señales son matemática determinista sobre datos públicos de CoinGecko, solo para descubrir. No es consejo financiero.",
+  },
+  chain: {
+    title: "Chequeo on-chain",
+    note: "· leído en vivo de Solana",
+    mintAuth: "Autoridad de mint",
+    freezeAuth: "Autoridad de freeze",
+    renounced: "Renunciada",
+    mintOpen: "Abierta — pueden emitir más supply",
+    freezeNone: "Ninguna",
+    freezePresent: "Presente — pueden congelar balances",
+    topHolder: "Mayor holder",
+    top10: "Top 10",
+    poolsNote: "incluye pools de liquidez y exchanges",
+    clean: "Sin autoridad de mint ni freeze — los vectores clásicos de rug están cerrados.",
+    caution: "Hay autoridad abierta — un vector de rug conocido. Míralo de cerca.",
+    loading: "leyendo la cadena…",
+    unavailable: "Datos on-chain no disponibles para este token.",
   },
   flagTips: {
     "hot-flow":

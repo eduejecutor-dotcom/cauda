@@ -7,9 +7,19 @@ import Avatar from "./Avatar";
 import { Pct, FlagChip, TierBadge, SignalMeter } from "./bits";
 import { fmtPrice, fmtUsdCompact, fmtRatio } from "@/lib/format";
 import { readToken } from "@/lib/read";
-import { useLang } from "@/lib/i18n";
+import { useLang, type Dict } from "@/lib/i18n";
 
 type Range = "1" | "7" | "30" | "90";
+
+interface ChainResp {
+  mint?: string;
+  token2022?: boolean;
+  mintAuthorityRenounced?: boolean;
+  freezeAuthorityNone?: boolean;
+  topHolderPct?: number | null;
+  top10Pct?: number | null;
+  error?: string;
+}
 
 export default function DetailDrawer({
   token,
@@ -22,6 +32,25 @@ export default function DetailDrawer({
   const [range, setRange] = useState<Range>("30");
   const [prices, setPrices] = useState<number[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [chain, setChain] = useState<ChainResp | null>(null);
+  const [chainLoading, setChainLoading] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    setChainLoading(true);
+    setChain(null);
+    fetch(`/api/chain/${token.id}`)
+      .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+      .then(({ ok, d }) => {
+        if (active) setChain(ok ? d : { error: d.error || "unavailable" });
+      })
+      .catch(() => active && setChain({ error: "unavailable" }))
+      .finally(() => active && setChainLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   useEffect(() => {
     if (!token) return;
@@ -138,6 +167,7 @@ export default function DetailDrawer({
               {readToken(token, lang)}
             </p>
           </div>
+          <ChainPanel chain={chain} loading={chainLoading} t={tr} />
         </div>
 
         {token.flags.length > 0 && (
@@ -190,6 +220,108 @@ function Row({
     <div>
       <dt className="text-[10.5px] text-ink-faint">{label}</dt>
       <dd className="num mt-0.5 text-[13px] text-ink">{value}</dd>
+    </div>
+  );
+}
+
+function pct0(n: number | null | undefined): string {
+  return n === null || n === undefined || !Number.isFinite(n)
+    ? "—"
+    : Math.round(n * 100) + "%";
+}
+
+function ChainRow({
+  label,
+  good,
+  text,
+}: {
+  label: string;
+  good: boolean;
+  text: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-[11px] text-ink-faint">{label}</span>
+      <span
+        className={`flex items-center gap-1.5 text-[11px] ${good ? "text-up" : "text-amber"}`}
+      >
+        <span
+          className={`inline-block h-1.5 w-1.5 rounded-full ${good ? "bg-up" : "bg-amber"}`}
+        />
+        {text}
+      </span>
+    </div>
+  );
+}
+
+function ChainPanel({
+  chain,
+  loading,
+  t,
+}: {
+  chain: ChainResp | null;
+  loading: boolean;
+  t: Dict;
+}) {
+  const ready =
+    chain &&
+    !chain.error &&
+    chain.mintAuthorityRenounced !== undefined &&
+    chain.freezeAuthorityNone !== undefined;
+  return (
+    <div className="mb-3 rounded-lg border border-line bg-bg-sunken p-3">
+      <div className="mb-2 flex items-center gap-1.5">
+        <span className="text-[11px] font-medium text-amber">
+          {t.chain.title}
+        </span>
+        <span className="text-[10px] text-ink-faint">{t.chain.note}</span>
+      </div>
+      {loading || !chain ? (
+        <p className="text-[11px] text-ink-faint">{t.chain.loading}</p>
+      ) : !ready ? (
+        <p className="text-[11px] text-ink-faint">{t.chain.unavailable}</p>
+      ) : (
+        <>
+          <div className="space-y-1.5">
+            <ChainRow
+              label={t.chain.mintAuth}
+              good={!!chain.mintAuthorityRenounced}
+              text={
+                chain.mintAuthorityRenounced ? t.chain.renounced : t.chain.mintOpen
+              }
+            />
+            <ChainRow
+              label={t.chain.freezeAuth}
+              good={!!chain.freezeAuthorityNone}
+              text={
+                chain.freezeAuthorityNone
+                  ? t.chain.freezeNone
+                  : t.chain.freezePresent
+              }
+            />
+          </div>
+          {chain.top10Pct !== null && chain.top10Pct !== undefined && (
+            <div className="mt-2 border-t border-line pt-2">
+              <div className="flex justify-between text-[11px] text-ink-dim">
+                <span className="text-ink-faint">{t.chain.topHolder}</span>
+                <span className="num">{pct0(chain.topHolderPct)}</span>
+              </div>
+              <div className="flex justify-between text-[11px] text-ink-dim">
+                <span className="text-ink-faint">{t.chain.top10}</span>
+                <span className="num">{pct0(chain.top10Pct)}</span>
+              </div>
+              <p className="mt-1 text-[9.5px] text-ink-faint">
+                {t.chain.poolsNote}
+              </p>
+            </div>
+          )}
+          <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
+            {chain.mintAuthorityRenounced && chain.freezeAuthorityNone
+              ? t.chain.clean
+              : t.chain.caution}
+          </p>
+        </>
+      )}
     </div>
   );
 }

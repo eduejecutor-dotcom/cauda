@@ -81,3 +81,84 @@ export async function getHoldings(owner: string): Promise<Holding[]> {
   }
   return [...byMint.entries()].map(([mint, amount]) => ({ mint, amount }));
 }
+
+// ----- On-chain "rug check": read a token's mint straight from Solana -----
+
+interface MintAccountInfo {
+  value: {
+    data: {
+      parsed: {
+        info: {
+          decimals: number;
+          supply: string;
+          mintAuthority: string | null;
+          freezeAuthority: string | null;
+        };
+        type: string;
+      };
+      program: string;
+    } | null;
+  } | null;
+}
+
+interface LargestAccounts {
+  value: { address: string; amount: string; uiAmount: number | null }[];
+}
+
+export interface ChainCheck {
+  mint: string;
+  token2022: boolean;
+  /** true = mint authority renounced (no one can print more supply). */
+  mintAuthorityRenounced: boolean;
+  /** true = no freeze authority (no one can freeze your tokens). */
+  freezeAuthorityNone: boolean;
+  /** Largest single token account's share of supply (0..1), pools included. */
+  topHolderPct: number | null;
+  /** Top-10 token accounts' share of supply (0..1), pools included. */
+  top10Pct: number | null;
+}
+
+/**
+ * Read a token's mint account and largest holders directly from Solana —
+ * the classic on-chain safety signals that a price feed can't give you:
+ * can more supply be minted, can balances be frozen, how concentrated is
+ * ownership. Read-only; nothing is signed or sent.
+ */
+export async function chainCheck(mint: string): Promise<ChainCheck> {
+  const [infoR, largestR] = await Promise.allSettled([
+    rpc<MintAccountInfo>("getAccountInfo", [mint, { encoding: "jsonParsed" }]),
+    rpc<LargestAccounts>("getTokenLargestAccounts", [
+      mint,
+      { commitment: "confirmed" },
+    ]),
+  ]);
+
+  if (infoR.status !== "fulfilled" || !infoR.value?.value?.data?.parsed) {
+    throw new Error("Mint account not found or not a token mint");
+  }
+  const data = infoR.value.value.data;
+  const info = data.parsed.info;
+  const decimals = info.decimals ?? 0;
+  const supplyUi = Number(info.supply) / 10 ** decimals;
+
+  let topHolderPct: number | null = null;
+  let top10Pct: number | null = null;
+  if (largestR.status === "fulfilled" && supplyUi > 0) {
+    const accts = largestR.value.value ?? [];
+    const ui = accts.map((a) => a.uiAmount ?? 0);
+    if (ui.length > 0) {
+      topHolderPct = Math.min(1, ui[0] / supplyUi);
+      const top10 = ui.slice(0, 10).reduce((s, n) => s + n, 0);
+      top10Pct = Math.min(1, top10 / supplyUi);
+    }
+  }
+
+  return {
+    mint,
+    token2022: data.program === "spl-token-2022",
+    mintAuthorityRenounced: info.mintAuthority === null,
+    freezeAuthorityNone: info.freezeAuthority === null,
+    topHolderPct,
+    top10Pct,
+  };
+}
