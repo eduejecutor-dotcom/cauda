@@ -413,7 +413,7 @@ function ShareX({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-white/5 px-2.5 py-1 text-[11px] text-ink-dim transition hover:border-amber/40 hover:text-amber"
+      className="inline-flex items-center gap-1.5 rounded-full border border-amber/50 bg-amber/15 px-3 py-1.5 text-[11.5px] font-medium text-amber shadow-[0_0_14px_-4px_var(--color-amber)] transition hover:bg-amber/25"
       aria-label={t.drawer.shareOnX}
     >
       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>

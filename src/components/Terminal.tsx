@@ -414,12 +414,27 @@ function Controls({
         <span className="num hidden text-[11px] text-ink-faint sm:inline">
           {t.shown(shown)}
         </span>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t.searchPlaceholder}
-          className="w-36 rounded-lg border border-line bg-bg-sunken px-3 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink-faint focus:border-amber/40"
-        />
+        <div className="relative">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.searchPlaceholder}
+            className="w-44 rounded-lg border border-line-strong bg-bg-sunken py-1.5 pl-8 pr-3 text-[13px] text-ink outline-none transition placeholder:text-ink-dim focus:border-amber/60 focus:ring-2 focus:ring-amber/25"
+          />
+        </div>
       </div>
     </div>
   );
