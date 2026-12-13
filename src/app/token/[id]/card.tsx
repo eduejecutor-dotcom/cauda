@@ -117,6 +117,7 @@ export async function tokenCard(id: string) {
         chain.freezeAuthorityNone,
         chain.top10Pct,
         t.marketCap,
+        t.name,
       );
       level = v.level;
       bridged = v.bridged;

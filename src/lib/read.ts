@@ -179,23 +179,33 @@ export interface ChainVerdict {
 /** A large global market cap with an open authority is a bridge tell. */
 const BRIDGED_CAP = 500_000_000;
 
+/** CoinGecko names its bridged/wrapped assets explicitly. */
+function nameSaysBridged(name: string | null | undefined): boolean {
+  if (!name) return false;
+  return /\b(bridged|wormhole|wrapped|portal|allbridge)\b/i.test(name);
+}
+
 /**
  * On-chain verdict. Open mint or freeze authority is a known rug vector
- * (red) — UNLESS the asset is large/established, in which case the open
- * authority is almost certainly a bridge minting a wrapped version, not a
- * scam (bridged). Clean authorities but very concentrated ownership is a
- * caution (thin float / dump risk). Otherwise ok.
+ * (red) — UNLESS the asset is a bridged / wrapped version of an established
+ * token, in which case the open authority is almost certainly the bridge,
+ * not a scam (bridged). We treat it as bridged when the name says so
+ * (e.g. "Wormhole Bridged HYPE") or the global cap is large. Clean
+ * authorities but very concentrated ownership is a caution (thin float /
+ * dump risk). Otherwise ok.
  */
 export function chainVerdict(
   mintAuthorityRenounced: boolean,
   freezeAuthorityNone: boolean,
   top10Pct: number | null | undefined,
   marketCap: number | null | undefined,
+  name?: string | null,
 ): ChainVerdict {
   const openAuthority = !mintAuthorityRenounced || !freezeAuthorityNone;
   if (openAuthority) {
     const likelyBridged =
-      typeof marketCap === "number" && marketCap >= BRIDGED_CAP;
+      nameSaysBridged(name) ||
+      (typeof marketCap === "number" && marketCap >= BRIDGED_CAP);
     return likelyBridged
       ? { level: "caution", bridged: true }
       : { level: "risk", bridged: false };

@@ -284,6 +284,7 @@ function ChainPanel({
         !!chain.freezeAuthorityNone,
         chain.top10Pct,
         token.marketCap,
+        token.name,
       )
     : { level: "ok" as ChainRisk, bridged: false };
   const level = verdict.level;
