@@ -5,6 +5,7 @@ import Sparkline from "./Sparkline";
 import Avatar from "./Avatar";
 import { Pct, SignalMeter, FlagChip, TierBadge } from "./bits";
 import { fmtPrice, fmtUsdCompact, fmtRatio } from "@/lib/format";
+import { useLang } from "@/lib/i18n";
 
 export type SortKey =
   | "signal"
@@ -21,18 +22,6 @@ export interface SortState {
   dir: "asc" | "desc";
 }
 
-const COLS: { key: SortKey | null; label: string; align: "l" | "r" }[] = [
-  { key: null, label: "Token", align: "l" },
-  { key: "change1h", label: "1h", align: "r" },
-  { key: "change24h", label: "24h", align: "r" },
-  { key: "change7d", label: "7d", align: "r" },
-  { key: "volume", label: "Volume", align: "r" },
-  { key: "marketCap", label: "Mkt cap", align: "r" },
-  { key: "flowRatio", label: "Flow", align: "r" },
-  { key: null, label: "7d", align: "r" },
-  { key: "signal", label: "Signal", align: "r" },
-];
-
 export default function TokenTable({
   tokens,
   sort,
@@ -44,15 +33,27 @@ export default function TokenTable({
   onSort: (k: SortKey) => void;
   onSelect: (t: ScoredToken) => void;
 }) {
+  const { t: tr } = useLang();
+  const COLS: { key: SortKey | null; label: string; align: "l" | "r" }[] = [
+    { key: null, label: tr.cols.token, align: "l" },
+    { key: "change1h", label: "1h", align: "r" },
+    { key: "change24h", label: "24h", align: "r" },
+    { key: "change7d", label: "7d", align: "r" },
+    { key: "volume", label: tr.cols.volume, align: "r" },
+    { key: "marketCap", label: tr.cols.mktCap, align: "r" },
+    { key: "flowRatio", label: tr.cols.flow, align: "r" },
+    { key: null, label: "7d", align: "r" },
+    { key: "signal", label: tr.cols.signal, align: "r" },
+  ];
   return (
     <div className="panel overflow-x-auto scroll-thin">
       <table className="w-full min-w-[820px] border-collapse text-sm">
         <thead>
           <tr className="border-b border-line-strong text-[11px] text-ink-dim">
             <th className="w-8 py-2.5 pl-4 text-right font-normal">#</th>
-            {COLS.map((c) => (
+            {COLS.map((c, ci) => (
               <th
-                key={c.label}
+                key={ci}
                 className={`py-2.5 font-normal ${
                   c.align === "r" ? "pr-4 text-right" : "pl-3 text-left"
                 } ${c.key ? "cursor-pointer select-none hover:text-ink" : ""}`}
@@ -144,7 +145,7 @@ export default function TokenTable({
                 colSpan={10}
                 className="py-12 text-center text-[13px] text-ink-faint"
               >
-                No tokens match these filters.
+                {tr.tableEmpty}
               </td>
             </tr>
           )}

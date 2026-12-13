@@ -13,23 +13,24 @@ import DetailDrawer from "./DetailDrawer";
 import HoldingsScanner from "./HoldingsScanner";
 import { fmtUsdCompact, fmtPct, timeAgo } from "@/lib/format";
 import { Pct } from "./bits";
+import { LanguageProvider, useLang, LangToggle } from "@/lib/i18n";
 
 type Quick = "all" | "high-signal" | "hot-flow" | "waking" | "near-ath";
 
-const QUICKS: { id: Quick; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "high-signal", label: "High signal" },
-  { id: "hot-flow", label: "Hot flow" },
-  { id: "waking", label: "Waking" },
-  { id: "near-ath", label: "Near ATH" },
+const QUICKS: { id: Quick; key: "all" | "highSignal" | "hotFlow" | "waking" | "nearAth" }[] = [
+  { id: "all", key: "all" },
+  { id: "high-signal", key: "highSignal" },
+  { id: "hot-flow", key: "hotFlow" },
+  { id: "waking", key: "waking" },
+  { id: "near-ath", key: "nearAth" },
 ];
 
 const TIERS: TailTier[] = ["mid", "tail", "micro", "major"];
-const TIER_LABEL: Record<TailTier, string> = {
-  major: "Majors",
-  mid: "Mid",
-  tail: "Tail",
-  micro: "Micro",
+const TIER_KEY: Record<TailTier, "majors" | "mid" | "tail" | "micro"> = {
+  major: "majors",
+  mid: "mid",
+  tail: "tail",
+  micro: "micro",
 };
 
 export default function Terminal() {
@@ -119,6 +120,7 @@ export default function Terminal() {
   const sol = data?.majors.find((m) => m.id === "solana");
 
   return (
+    <LanguageProvider>
     <div className="mx-auto max-w-[1180px] px-4 pb-20 sm:px-6">
       <Header
         updatedAt={data?.updatedAt}
@@ -128,11 +130,7 @@ export default function Terminal() {
 
       <StatRow glob={glob} sol={sol} tokenCount={data?.count ?? null} />
 
-      {error && (
-        <div className="mb-4 rounded-lg border border-down/30 bg-down/10 px-4 py-3 text-[13px] text-down">
-          {error}. Retrying automatically…
-        </div>
-      )}
+      {error && <ErrorBar message={error} />}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="order-2 lg:order-1">
@@ -170,6 +168,16 @@ export default function Terminal() {
 
       <Footer tier={data?.tier} />
     </div>
+    </LanguageProvider>
+  );
+}
+
+function ErrorBar({ message }: { message: string }) {
+  const { t } = useLang();
+  return (
+    <div className="mb-4 rounded-lg border border-down/30 bg-down/10 px-4 py-3 text-[13px] text-down">
+      {message}. {t.retrying}
+    </div>
   );
 }
 
@@ -182,23 +190,25 @@ function Header({
   tier?: string;
   count?: number;
 }) {
+  const { t } = useLang();
   return (
     <header className="flex flex-wrap items-end justify-between gap-3 py-6">
       <div>
         <div className="flex items-center gap-2.5">
           <Wordmark />
         </div>
-        <p className="mt-1.5 text-[13px] text-ink-dim">
-          Solana&apos;s long tail, scored — from Bitcoin down to the micro-caps.
-        </p>
+        <p className="mt-1.5 text-[13px] text-ink-dim">{t.tagline}</p>
       </div>
       <div className="flex items-center gap-3 text-[11px]">
+        <LangToggle />
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-ink-dim">
           <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-up" />
-          live
+          {t.live}
         </span>
         {count !== undefined && (
-          <span className="num text-ink-faint">{count} tokens</span>
+          <span className="num text-ink-faint">
+            {count} {t.tokensLabel}
+          </span>
         )}
         {updatedAt && (
           <span className="num text-ink-faint">· {timeAgo(updatedAt)}</span>
@@ -235,28 +245,29 @@ function StatRow({
   sol?: ScoredToken;
   tokenCount: number | null;
 }) {
+  const { t } = useLang();
   return (
     <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4 [&>div]:bg-panel [&>div]:px-4 [&>div]:py-3">
       <Cell
-        label="Crypto mkt cap"
+        label={t.stat.cryptoCap}
         main={glob ? fmtUsdCompact(glob.totalMarketCap) : "—"}
         sub={glob ? <Pct value={glob.marketCapChange24h} /> : null}
       />
       <Cell
-        label="SOL dominance"
+        label={t.stat.solDominance}
         main={glob?.solDominance != null ? fmtPct(glob.solDominance, 2) : "—"}
-        sub={<span className="text-[11px] text-ink-faint">of total cap</span>}
+        sub={<span className="text-[11px] text-ink-faint">{t.stat.ofTotalCap}</span>}
       />
       <Cell
-        label="SOL 24h"
+        label={t.stat.sol24h}
         main={<Pct value={sol?.change24h ?? null} />}
-        sub={<span className="text-[11px] text-ink-faint">benchmark</span>}
+        sub={<span className="text-[11px] text-ink-faint">{t.stat.benchmark}</span>}
         mono
       />
       <Cell
-        label="Tail tracked"
+        label={t.stat.tailTracked}
         main={tokenCount != null ? String(tokenCount) : "—"}
-        sub={<span className="text-[11px] text-ink-faint">Solana tokens</span>}
+        sub={<span className="text-[11px] text-ink-faint">{t.stat.solanaTokens}</span>}
         mono
       />
     </div>
@@ -304,6 +315,7 @@ function Controls({
   toggleTier: (t: TailTier) => void;
   shown: number;
 }) {
+  const { t } = useLang();
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <div className="flex gap-1 rounded-lg border border-line bg-panel p-0.5">
@@ -317,35 +329,35 @@ function Controls({
                 : "text-ink-dim hover:text-ink"
             }`}
           >
-            {qk.label}
+            {t.quick[qk.key]}
           </button>
         ))}
       </div>
 
       <div className="flex gap-1">
-        {TIERS.map((t) => (
+        {TIERS.map((tr) => (
           <button
-            key={t}
-            onClick={() => toggleTier(t)}
+            key={tr}
+            onClick={() => toggleTier(tr)}
             className={`num rounded-md border px-2 py-1 text-[11px] transition ${
-              tiers.has(t)
+              tiers.has(tr)
                 ? "border-line-strong bg-white/5 text-ink"
                 : "border-line text-ink-faint hover:text-ink-dim"
             }`}
           >
-            {TIER_LABEL[t]}
+            {t.tier[TIER_KEY[tr]]}
           </button>
         ))}
       </div>
 
       <div className="ml-auto flex items-center gap-2">
         <span className="num hidden text-[11px] text-ink-faint sm:inline">
-          {shown} shown
+          {t.shown(shown)}
         </span>
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search token…"
+          placeholder={t.searchPlaceholder}
           className="w-36 rounded-lg border border-line bg-bg-sunken px-3 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink-faint focus:border-amber/40"
         />
       </div>
@@ -354,25 +366,14 @@ function Controls({
 }
 
 function Legend() {
+  const { t } = useLang();
   return (
     <div className="panel mt-4 p-4 text-[11px] leading-relaxed text-ink-dim">
-      <h3 className="mb-2 text-[12px] font-medium text-ink">How to read it</h3>
+      <h3 className="mb-2 text-[12px] font-medium text-ink">{t.legend.title}</h3>
       <ul className="space-y-1.5">
-        <li>
-          <span className="text-amber">Signal</span> — a 0–100 blend of momentum
-          and healthy turnover, with illiquid books penalised. A discovery aid,
-          not a rating.
-        </li>
-        <li>
-          <span className="text-ink">Flow</span> — 24h volume ÷ market cap.
-          Above 1× (amber) means volume rivals the whole cap: breakout or churn.
-        </li>
-        <li>
-          <span className="num text-violet">MID</span> /{" "}
-          <span className="num text-amber">TAIL</span> /{" "}
-          <span className="num text-down">MICRO</span> — size tiers below the
-          majors.
-        </li>
+        <li>{t.legend.signal}</li>
+        <li>{t.legend.flow}</li>
+        <li>{t.legend.tiers}</li>
       </ul>
     </div>
   );
@@ -395,10 +396,11 @@ function TableSkeleton() {
 }
 
 function Footer({ tier }: { tier?: string }) {
+  const { t } = useLang();
   return (
     <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-5 text-[11px] text-ink-faint">
       <span>
-        Data:{" "}
+        {t.footer.dataPrefix}{" "}
         <a
           href="https://www.coingecko.com/en/api"
           target="_blank"
@@ -407,10 +409,10 @@ function Footer({ tier }: { tier?: string }) {
         >
           CoinGecko API
         </a>
-        {tier ? ` · ${tier} tier` : ""}. Built for the CoinGecko × Superteam
-        Long Tail hackathon.
+        {" · "}
+        {t.footer.tierSuffix(tier ?? "public")}
       </span>
-      <span>Not financial advice.</span>
+      <span>{t.footer.nfa}</span>
     </footer>
   );
 }

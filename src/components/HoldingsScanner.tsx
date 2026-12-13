@@ -6,6 +6,7 @@ import Avatar from "./Avatar";
 import { SignalMeter, Pct } from "./bits";
 import { fmtUsdCompact } from "@/lib/format";
 import { readHoldings } from "@/lib/read";
+import { useLang } from "@/lib/i18n";
 
 interface WalletHolding {
   token: ScoredToken;
@@ -26,6 +27,7 @@ export default function HoldingsScanner({
 }: {
   onSelect: (t: ScoredToken) => void;
 }) {
+  const { t, lang } = useLang();
   const [addr, setAddr] = useState("");
   const [data, setData] = useState<WalletResp | null>(null);
   const [loading, setLoading] = useState(false);
@@ -52,12 +54,11 @@ export default function HoldingsScanner({
   return (
     <div className="panel mt-4 p-4">
       <div className="mb-1 flex items-center justify-between">
-        <h3 className="text-[13px] font-medium text-ink">Score my bags</h3>
-        <span className="text-[10px] text-ink-faint">read-only</span>
+        <h3 className="text-[13px] font-medium text-ink">{t.scanner.title}</h3>
+        <span className="text-[10px] text-ink-faint">{t.scanner.readonly}</span>
       </div>
       <p className="mb-3 text-[11px] leading-relaxed text-ink-faint">
-        Paste a Solana address. We read its SPL balances on-chain and score the
-        tracked tail tokens it holds. Nothing is signed or sent.
+        {t.scanner.desc}
       </p>
 
       <div className="flex gap-1.5">
@@ -65,7 +66,7 @@ export default function HoldingsScanner({
           value={addr}
           onChange={(e) => setAddr(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && scan()}
-          placeholder="Solana wallet address"
+          placeholder={t.scanner.placeholder}
           spellCheck={false}
           className="min-w-0 flex-1 rounded-lg border border-line bg-bg-sunken px-2.5 py-1.5 text-[12px] text-ink outline-none placeholder:text-ink-faint focus:border-amber/40"
         />
@@ -74,7 +75,7 @@ export default function HoldingsScanner({
           disabled={loading}
           className="rounded-lg border border-amber/30 bg-amber/10 px-3 py-1.5 text-[12px] text-amber transition hover:bg-amber/20 disabled:opacity-50"
         >
-          {loading ? "…" : "Scan"}
+          {loading ? "…" : t.scanner.scan}
         </button>
       </div>
 
@@ -86,16 +87,13 @@ export default function HoldingsScanner({
         <div className="mt-3">
           {data.count === 0 ? (
             <p className="text-[11px] text-ink-faint">
-              No tracked Solana-tail tokens in this wallet
-              {data.untracked > 0
-                ? ` (${data.untracked} other token${data.untracked > 1 ? "s" : ""} not in scope).`
-                : "."}
+              {t.scanner.none(data.untracked)}
             </p>
           ) : (
             <>
               <div className="mb-2 flex items-baseline justify-between border-b border-line pb-2">
                 <span className="text-[11px] text-ink-dim">
-                  {data.count} tracked · {data.untracked} other
+                  {t.scanner.tracked(data.count, data.untracked)}
                 </span>
                 <span className="num text-[13px] text-ink">
                   {fmtUsdCompact(data.totalValueUsd)}
@@ -131,16 +129,17 @@ export default function HoldingsScanner({
                   data.holdings,
                   data.totalValueUsd,
                   data.untracked,
+                  lang,
                 );
                 if (read.lines.length === 0) return null;
                 return (
                   <div className="mt-3 rounded-lg border border-line bg-bg-sunken p-3">
                     <div className="mb-1.5 flex items-center gap-1.5">
                       <span className="text-[11px] font-medium text-amber">
-                        The read
+                        {t.scanner.readTitle}
                       </span>
                       <span className="text-[10px] text-ink-faint">
-                        · a data point, not a call
+                        {t.scanner.readNote}
                       </span>
                     </div>
                     <ul className="space-y-1">
@@ -155,9 +154,7 @@ export default function HoldingsScanner({
                       ))}
                     </ul>
                     <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-                      A plain-language summary of the public data on these
-                      tokens. Describes their current state only — not financial
-                      advice or a suggestion to act.
+                      {t.scanner.readDisclaimer}
                     </p>
                   </div>
                 );

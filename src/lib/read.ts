@@ -1,5 +1,5 @@
 /**
- * Plain-language "reads" for Cauda.
+ * Plain-language "reads" for Cauda, in English or Spanish.
  *
  * These turn the deterministic signals into a sentence or two a human can
  * skim. They DESCRIBE the current state of the public data — they never tell
@@ -8,17 +8,28 @@
  * raw numbers, no prediction, no advice.
  *
  * All functions are pure and deterministic: given the same ScoredToken(s)
- * they always return the same text. No model calls, no randomness.
+ * and language they always return the same text. No model calls, no
+ * randomness.
  */
 
 import type { ScoredToken } from "./scoring";
-import { fmtUsdCompact, fmtRatio } from "./format";
+import { fmtUsdCompact, fmtRatio, fmtPct } from "./format";
 
-const TIER_WORD: Record<ScoredToken["tier"], string> = {
-  major: "a major",
-  mid: "a mid-cap",
-  tail: "a long-tail",
-  micro: "a micro-cap",
+export type Lang = "en" | "es";
+
+const TIER_WORD: Record<Lang, Record<ScoredToken["tier"], string>> = {
+  en: {
+    major: "a major",
+    mid: "a mid-cap",
+    tail: "a long-tail",
+    micro: "a micro-cap",
+  },
+  es: {
+    major: "un token grande",
+    mid: "un token mid-cap",
+    tail: "un token de cola larga",
+    micro: "un token micro-cap",
+  },
 };
 
 /** Signal band label, aligned with the meter's 0–100 scale. */
@@ -28,10 +39,28 @@ function signalBand(signal: number): "high" | "medium" | "low" {
   return "low";
 }
 
+const BAND_WORD: Record<Lang, Record<"high" | "medium" | "low", string>> = {
+  en: { high: "high", medium: "medium", low: "low" },
+  es: { high: "alta", medium: "media", low: "baja" },
+};
+
+function cap(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /** How the token is moving right now, in words. */
-function momentumPhrase(t: ScoredToken): string {
+function momentumPhrase(t: ScoredToken, lang: Lang): string {
   const c24 = t.change24h ?? 0;
   const c7 = t.change7d ?? 0;
+  if (lang === "es") {
+    if (c24 >= 8) return "subiendo fuerte hoy";
+    if (c24 >= 2) return "en verde hoy";
+    if (c24 <= -8) return "cayendo hoy";
+    if (c24 <= -2) return "en rojo hoy";
+    if (c7 >= 5) return "plano hoy tras una semana positiva";
+    if (c7 <= -5) return "plano hoy tras una semana floja";
+    return "más o menos plano hoy";
+  }
   if (c24 >= 8) return "climbing hard today";
   if (c24 >= 2) return "green today";
   if (c24 <= -8) return "selling off today";
@@ -41,25 +70,54 @@ function momentumPhrase(t: ScoredToken): string {
   return "roughly flat today";
 }
 
-/** Describe the token's attention/flow in plain terms. */
-function flowPhrase(t: ScoredToken): string | null {
+/** Describe the token's attention/flow in plain terms (self-contained clause). */
+function flowPhrase(t: ScoredToken, lang: Lang): string | null {
   const f = t.flowRatio;
   if (f === null) return null;
-  if (f >= 1) return `volume is rivalling its whole market cap (${fmtRatio(f)}) — a breakout or wash/churn, worth a closer look`;
-  if (f >= 0.3) return `turnover looks healthy (${fmtRatio(f)}) — real trading, easy to move in and out`;
-  if (f >= 0.08) return `turnover is modest (${fmtRatio(f)}) — liquid but not especially busy`;
-  return `turnover is light (${fmtRatio(f)}) — quiet book`;
+  if (lang === "es") {
+    if (f >= 1)
+      return `su volumen rivaliza con todo su market cap (${fmtRatio(f)}) — ruptura o wash/churn, para mirar de cerca`;
+    if (f >= 0.3)
+      return `su rotación se ve sana (${fmtRatio(f)}) — trading real, fácil entrar y salir`;
+    if (f >= 0.08)
+      return `su rotación es moderada (${fmtRatio(f)}) — líquido pero sin mucho movimiento`;
+    return `su rotación es ligera (${fmtRatio(f)}) — libro tranquilo`;
+  }
+  if (f >= 1)
+    return `its volume is rivalling its whole market cap (${fmtRatio(f)}) — a breakout or wash/churn, worth a closer look`;
+  if (f >= 0.3)
+    return `its turnover looks healthy (${fmtRatio(f)}) — real trading, easy to move in and out`;
+  if (f >= 0.08)
+    return `its turnover is modest (${fmtRatio(f)}) — liquid but not especially busy`;
+  return `its turnover is light (${fmtRatio(f)}) — quiet book`;
 }
 
 /** Translate raw flags to a human clause. */
-function flagPhrase(t: ScoredToken): string | null {
+function flagPhrase(t: ScoredToken, lang: Lang): string | null {
   const parts: string[] = [];
-  if (t.flags.includes("thin")) parts.push("thin liquidity (harder to exit cleanly)");
-  if (t.flags.includes("hot-flow")) parts.push("unusually hot flow");
-  if (t.flags.includes("fading")) parts.push("fading — down on the week with weak flow");
-  if (t.flags.includes("waking")) parts.push("waking up — momentum building off a low");
-  if (t.flags.includes("near-ath")) parts.push("trading near its all-time high");
-  if (t.flags.includes("deep-discount")) parts.push("sitting far below its all-time high");
+  const dict =
+    lang === "es"
+      ? {
+          thin: "liquidez delgada (más difícil salir limpio)",
+          "hot-flow": "flujo inusualmente alto",
+          fading: "apagándose — a la baja en la semana con flujo débil",
+          waking: "despertando — momentum naciendo desde abajo",
+          "near-ath": "operando cerca de su máximo histórico",
+          "deep-discount": "muy por debajo de su máximo histórico",
+        }
+      : {
+          thin: "thin liquidity (harder to exit cleanly)",
+          "hot-flow": "unusually hot flow",
+          fading: "fading — down on the week with weak flow",
+          waking: "waking up — momentum building off a low",
+          "near-ath": "trading near its all-time high",
+          "deep-discount": "sitting far below its all-time high",
+        };
+  (["thin", "hot-flow", "fading", "waking", "near-ath", "deep-discount"] as const).forEach(
+    (f) => {
+      if (t.flags.includes(f)) parts.push(dict[f]);
+    },
+  );
   if (parts.length === 0) return null;
   return parts.join("; ");
 }
@@ -68,32 +126,45 @@ function flagPhrase(t: ScoredToken): string | null {
  * A one-to-three sentence read of a single token, for the detail drawer.
  * Describes tier, momentum, flow, flags, and where its signal sits.
  */
-export function readToken(t: ScoredToken): string {
+export function readToken(t: ScoredToken, lang: Lang = "en"): string {
   const band = signalBand(t.signal);
-  const tier = TIER_WORD[t.tier];
+  const tier = TIER_WORD[lang][t.tier];
   const sentences: string[] = [];
 
-  // Sentence 1: what it is + how it's moving.
+  if (lang === "es") {
+    sentences.push(
+      `${t.symbol} es ${tier} (cap ${fmtUsdCompact(t.marketCap)}), ${momentumPhrase(t, lang)}.`,
+    );
+    const flow = flowPhrase(t, lang);
+    const flags = flagPhrase(t, lang);
+    if (flow && flags) sentences.push(`${cap(flow)}. También: ${flags}.`);
+    else if (flow) sentences.push(`${cap(flow)}.`);
+    else if (flags) sentences.push(`Señales: ${flags}.`);
+    sentences.push(
+      band === "high"
+        ? `Su señal es alta (${t.signal}): los datos muestran fuerte atención y momentum ahora.`
+        : band === "medium"
+          ? `Su señal es media (${t.signal}): se mueve con algo de sustancia, pero sin euforia.`
+          : `Su señal es baja (${t.signal}): tranquilo o a la deriva según los datos actuales.`,
+    );
+    return sentences.join(" ");
+  }
+
   sentences.push(
-    `${t.symbol} is ${tier} token (${fmtUsdCompact(t.marketCap)} cap), ${momentumPhrase(t)}.`,
+    `${t.symbol} is ${tier} token (${fmtUsdCompact(t.marketCap)} cap), ${momentumPhrase(t, lang)}.`,
   );
-
-  // Sentence 2: flow + flags.
-  const flow = flowPhrase(t);
-  const flags = flagPhrase(t);
-  if (flow && flags) sentences.push(`Its ${flow}. Also showing: ${flags}.`);
-  else if (flow) sentences.push(`Its ${flow}.`);
+  const flow = flowPhrase(t, lang);
+  const flags = flagPhrase(t, lang);
+  if (flow && flags) sentences.push(`${cap(flow)}. Also showing: ${flags}.`);
+  else if (flow) sentences.push(`${cap(flow)}.`);
   else if (flags) sentences.push(`Flags: ${flags}.`);
-
-  // Sentence 3: where the signal lands — descriptive, not directive.
-  const bandText =
+  sentences.push(
     band === "high"
       ? `Its signal is high (${t.signal}): the data shows strong attention and momentum right now.`
       : band === "medium"
         ? `Its signal is medium (${t.signal}): moving with some substance, but no blow-off.`
-        : `Its signal is low (${t.signal}): quiet or drifting on the current data.`;
-  sentences.push(bandText);
-
+        : `Its signal is low (${t.signal}): quiet or drifting on the current data.`,
+  );
   return sentences.join(" ");
 }
 
@@ -115,7 +186,9 @@ export function readHoldings(
   holdings: HoldingLite[],
   totalUsd: number,
   untracked: number,
+  lang: Lang = "en",
 ): HoldingsRead {
+  const es = lang === "es";
   const lines: string[] = [];
   if (holdings.length === 0) return { lines };
 
@@ -129,21 +202,30 @@ export function readHoldings(
       (b.valueUsd as number) > (a.valueUsd as number) ? b : a,
     );
     const share = Math.round(((top.valueUsd as number) / totalUsd) * 100);
+    const sym = top.token.symbol;
     if (valued.length === 1) {
       lines.push(
-        `All of your tracked value sits in ${top.token.symbol} — a single-token position.`,
+        es
+          ? `Todo tu valor rastreado está en ${sym} — una posición de un solo token.`
+          : `All of your tracked value sits in ${sym} — a single-token position.`,
       );
     } else if (share >= 50) {
       lines.push(
-        `Heavily concentrated: ${top.token.symbol} is about ${share}% of your tracked value, so it swings the whole bag.`,
+        es
+          ? `Muy concentrada: ${sym} es ~${share}% de tu valor rastreado, así que mueve toda la bolsa.`
+          : `Heavily concentrated: ${sym} is about ${share}% of your tracked value, so it swings the whole bag.`,
       );
     } else if (share >= 30) {
       lines.push(
-        `${top.token.symbol} is your largest position (~${share}% of tracked value).`,
+        es
+          ? `${sym} es tu posición más grande (~${share}% del valor rastreado).`
+          : `${sym} is your largest position (~${share}% of tracked value).`,
       );
     } else {
       lines.push(
-        `Fairly spread out — your largest position, ${top.token.symbol}, is ~${share}% of tracked value.`,
+        es
+          ? `Bastante repartida — tu posición más grande, ${sym}, es ~${share}% del valor rastreado.`
+          : `Fairly spread out — your largest position, ${sym}, is ~${share}% of tracked value.`,
       );
     }
   }
@@ -155,9 +237,14 @@ export function readHoldings(
   if (c24.length > 1) {
     const up = c24.filter((n) => n > 0).length;
     const down = c24.length - up;
-    if (up > 0 && down === 0) lines.push(`All ${up} are green on 24h.`);
-    else if (down > 0 && up === 0) lines.push(`All ${down} are red on 24h.`);
-    else lines.push(`${up} up, ${down} down on 24h.`);
+    if (up > 0 && down === 0)
+      lines.push(es ? `Las ${up} están en verde en 24h.` : `All ${up} are green on 24h.`);
+    else if (down > 0 && up === 0)
+      lines.push(es ? `Las ${down} están en rojo en 24h.` : `All ${down} are red on 24h.`);
+    else
+      lines.push(
+        es ? `${up} suben, ${down} bajan en 24h.` : `${up} up, ${down} down on 24h.`,
+      );
   }
 
   // Strongest signal in the bag.
@@ -165,13 +252,19 @@ export function readHoldings(
     b.token.signal > a.token.signal ? b : a,
   );
   const band = signalBand(strongest.token.signal);
+  const sSym = strongest.token.symbol;
+  const sSig = strongest.token.signal;
   if (band === "high") {
     lines.push(
-      `${strongest.token.symbol} carries the strongest signal (${strongest.token.signal}) — high attention on the data.`,
+      es
+        ? `${sSym} lleva la señal más fuerte (${sSig}) — alta atención en los datos.`
+        : `${sSym} carries the strongest signal (${sSig}) — high attention on the data.`,
     );
   } else {
     lines.push(
-      `Your top signal is ${strongest.token.symbol} (${strongest.token.signal}, ${band}) — nothing in the bag is running hot right now.`,
+      es
+        ? `Tu mejor señal es ${sSym} (${sSig}, ${BAND_WORD.es[band]}) — nada en la bolsa está caliente ahora.`
+        : `Your top signal is ${sSym} (${sSig}, ${band}) — nothing in the bag is running hot right now.`,
     );
   }
 
@@ -180,26 +273,79 @@ export function readHoldings(
   const fading = holdings.filter((h) => h.token.flags.includes("fading"));
   const hot = holdings.filter((h) => h.token.flags.includes("hot-flow"));
   const flagBits: string[] = [];
-  if (hot.length > 0)
+  if (hot.length > 0) {
+    const syms = hot.map((h) => h.token.symbol).join(", ");
     flagBits.push(
-      `${hot.map((h) => h.token.symbol).join(", ")} ${hot.length > 1 ? "show" : "shows"} hot flow`,
+      es
+        ? `${syms} ${hot.length > 1 ? "muestran" : "muestra"} flujo alto`
+        : `${syms} ${hot.length > 1 ? "show" : "shows"} hot flow`,
     );
-  if (thin.length > 0)
+  }
+  if (thin.length > 0) {
+    const syms = thin.map((h) => h.token.symbol).join(", ");
     flagBits.push(
-      `${thin.map((h) => h.token.symbol).join(", ")} ${thin.length > 1 ? "are" : "is"} thin (harder to exit)`,
+      es
+        ? `${syms} ${thin.length > 1 ? "son delgados" : "es delgado"} (más difícil salir)`
+        : `${syms} ${thin.length > 1 ? "are" : "is"} thin (harder to exit)`,
     );
-  if (fading.length > 0)
+  }
+  if (fading.length > 0) {
+    const syms = fading.map((h) => h.token.symbol).join(", ");
     flagBits.push(
-      `${fading.map((h) => h.token.symbol).join(", ")} ${fading.length > 1 ? "are" : "is"} fading`,
+      es
+        ? `${syms} se ${fading.length > 1 ? "están" : "está"} apagando`
+        : `${syms} ${fading.length > 1 ? "are" : "is"} fading`,
     );
-  if (flagBits.length > 0) lines.push(`Flags: ${flagBits.join("; ")}.`);
+  }
+  if (flagBits.length > 0)
+    lines.push(`${es ? "Señales" : "Flags"}: ${flagBits.join("; ")}.`);
 
   // Untracked note.
   if (untracked > 0) {
     lines.push(
-      `${untracked} other token${untracked > 1 ? "s" : ""} in this wallet ${untracked > 1 ? "aren't" : "isn't"} tracked by CoinGecko, so ${untracked > 1 ? "they're" : "it's"} invisible here.`,
+      es
+        ? `${untracked} otro${untracked > 1 ? "s" : ""} token${untracked > 1 ? "s" : ""} en esta wallet no ${untracked > 1 ? "están rastreados" : "está rastreado"} por CoinGecko, así que ${untracked > 1 ? "son invisibles" : "es invisible"} aquí.`
+        : `${untracked} other token${untracked > 1 ? "s" : ""} in this wallet ${untracked > 1 ? "aren't" : "isn't"} tracked by CoinGecko, so ${untracked > 1 ? "they're" : "it's"} invisible here.`,
     );
   }
 
   return { lines };
+}
+
+/**
+ * One-line read of the long tail's breadth, set against SOL. Descriptive.
+ */
+export function readBreadth(
+  upShare24h: number,
+  medianChange24h: number,
+  solChange: number | null,
+  lang: Lang = "en",
+): string {
+  const up = upShare24h;
+  const med = medianChange24h;
+  let tone: string;
+  if (lang === "es") {
+    if (up >= 0.6) tone = "Risk-on amplio en la cola";
+    else if (up >= 0.45) tone = "Mixto, con sesgo constructivo";
+    else if (up >= 0.3) tone = "Defensivo — más rojo que verde";
+    else tone = "Risk-off; la cola está sangrando";
+    const vsSol =
+      solChange !== null
+        ? med > solChange
+          ? "la cola le gana a SOL"
+          : "SOL lidera la cola"
+        : "";
+    return `${tone}. Movimiento mediano ${fmtPct(med)}${vsSol ? `, ${vsSol}` : ""}.`;
+  }
+  if (up >= 0.6) tone = "Broad risk-on across the tail";
+  else if (up >= 0.45) tone = "Mixed, leaning constructive";
+  else if (up >= 0.3) tone = "Defensive — more red than green";
+  else tone = "Risk-off; the tail is bleeding";
+  const vsSol =
+    solChange !== null
+      ? med > solChange
+        ? "the tail is outrunning SOL"
+        : "SOL is leading the tail"
+      : "";
+  return `${tone}. Median move ${fmtPct(med)}${vsSol ? `, ${vsSol}` : ""}.`;
 }

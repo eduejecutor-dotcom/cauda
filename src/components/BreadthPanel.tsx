@@ -1,6 +1,9 @@
+"use client";
+
 import type { Breadth, ScoredToken } from "@/lib/types";
 import { Pct } from "./bits";
-import { fmtPct } from "@/lib/format";
+import { useLang } from "@/lib/i18n";
+import { readBreadth } from "@/lib/read";
 
 /**
  * "From Bitcoin to the long tail" — shows how broadly the Solana tail is
@@ -15,12 +18,13 @@ export default function BreadthPanel({
   btc?: ScoredToken;
   sol?: ScoredToken;
 }) {
+  const { t, lang } = useLang();
   const upPct = Math.round(breadth.upShare24h * 100);
   return (
     <div className="panel p-4">
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-[13px] font-medium text-ink">Tail breadth</h2>
-        <span className="text-[11px] text-ink-faint">24h · {breadth.count} tokens</span>
+        <h2 className="text-[13px] font-medium text-ink">{t.breadth.title}</h2>
+        <span className="text-[11px] text-ink-faint">{t.breadth.header(breadth.count)}</span>
       </div>
 
       {/* Advance / decline bar */}
@@ -28,32 +32,36 @@ export default function BreadthPanel({
         <div
           className="h-full bg-up"
           style={{ width: `${upPct}%` }}
-          title={`${breadth.advancers24h} advancing`}
         />
       </div>
       <div className="mb-4 flex justify-between text-[11px]">
-        <span className="num text-up">{breadth.advancers24h} up</span>
-        <span className="num text-ink-dim">{upPct}% advancing</span>
-        <span className="num text-down">{breadth.decliners24h} down</span>
+        <span className="num text-up">{t.breadth.up(breadth.advancers24h)}</span>
+        <span className="num text-ink-dim">{t.breadth.advancing(upPct)}</span>
+        <span className="num text-down">{t.breadth.down(breadth.decliners24h)}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3">
-        <Stat label="Median 24h" node={<Pct value={breadth.medianChange24h} />} />
-        <Stat label="Median 7d" node={<Pct value={breadth.medianChange7d} />} />
+        <Stat label={t.breadth.median24h} node={<Pct value={breadth.medianChange24h} />} />
+        <Stat label={t.breadth.median7d} node={<Pct value={breadth.medianChange7d} />} />
         <Stat
-          label="BTC 24h"
+          label={t.breadth.btc24h}
           node={<Pct value={btc?.change24h ?? null} />}
-          hint="benchmark"
+          hint={t.breadth.benchmark}
         />
         <Stat
-          label="SOL 24h"
+          label={t.breadth.sol24h}
           node={<Pct value={sol?.change24h ?? null} />}
-          hint="benchmark"
+          hint={t.breadth.benchmark}
         />
       </div>
 
       <p className="mt-3 text-[11px] leading-relaxed text-ink-faint">
-        {verdict(breadth, sol?.change24h ?? null)}
+        {readBreadth(
+          breadth.upShare24h,
+          breadth.medianChange24h,
+          sol?.change24h ?? null,
+          lang,
+        )}
       </p>
     </div>
   );
@@ -79,20 +87,3 @@ function Stat({
   );
 }
 
-function verdict(b: Breadth, solChange: number | null): string {
-  const up = b.upShare24h;
-  const med = b.medianChange24h;
-  let tone: string;
-  if (up >= 0.6) tone = "Broad risk-on across the tail";
-  else if (up >= 0.45) tone = "Mixed, leaning constructive";
-  else if (up >= 0.3) tone = "Defensive — more red than green";
-  else tone = "Risk-off; the tail is bleeding";
-
-  const vsSol =
-    solChange !== null
-      ? med > solChange
-        ? "the tail is outrunning SOL"
-        : "SOL is leading the tail"
-      : "";
-  return `${tone}. Median move ${fmtPct(med)}${vsSol ? `, ${vsSol}` : ""}.`;
-}

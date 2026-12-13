@@ -1,5 +1,8 @@
+"use client";
+
 import { fmtPct } from "@/lib/format";
 import type { Flag, TailTier } from "@/lib/scoring";
+import { useLang } from "@/lib/i18n";
 
 /** Coloured percentage change. */
 export function Pct({
@@ -50,44 +53,39 @@ export function SignalMeter({ value }: { value: number }) {
   );
 }
 
-const FLAG_META: Record<Flag, { label: string; cls: string; tip: string }> = {
+const FLAG_META: Record<Flag, { label: string; cls: string }> = {
   "hot-flow": {
     label: "HOT FLOW",
     cls: "text-amber border-amber/30 bg-amber/10",
-    tip: "24h volume rivals or exceeds market cap — a breakout, or churn. Look before you leap.",
   },
   thin: {
     label: "THIN",
     cls: "text-down border-down/30 bg-down/10",
-    tip: "Very low absolute volume — illiquid and easy to move.",
   },
   fading: {
     label: "FADING",
     cls: "text-ink-dim border-line-strong bg-white/5",
-    tip: "Down over 7d with weak turnover.",
   },
   waking: {
     label: "WAKING",
     cls: "text-up border-up/30 bg-up/10",
-    tip: "Momentum building off a low base.",
   },
   "near-ath": {
     label: "NEAR ATH",
     cls: "text-violet border-violet/30 bg-violet/10",
-    tip: "Trading within ~15% of its all-time high.",
   },
   "deep-discount": {
     label: "−85% ATH",
     cls: "text-ink-dim border-line-strong bg-white/5",
-    tip: "More than 85% below its all-time high.",
   },
 };
 
 export function FlagChip({ flag }: { flag: Flag }) {
+  const { t } = useLang();
   const m = FLAG_META[flag];
   return (
     <span
-      title={m.tip}
+      title={t.flagTips[flag]}
       className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[9.5px] font-medium tracking-wide ${m.cls}`}
     >
       {m.label}

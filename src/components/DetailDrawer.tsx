@@ -7,6 +7,7 @@ import Avatar from "./Avatar";
 import { Pct, FlagChip, TierBadge, SignalMeter } from "./bits";
 import { fmtPrice, fmtUsdCompact, fmtRatio } from "@/lib/format";
 import { readToken } from "@/lib/read";
+import { useLang } from "@/lib/i18n";
 
 type Range = "1" | "7" | "30" | "90";
 
@@ -17,6 +18,7 @@ export default function DetailDrawer({
   token: ScoredToken | null;
   onClose: () => void;
 }) {
+  const { t: tr, lang } = useLang();
   const [range, setRange] = useState<Range>("30");
   const [prices, setPrices] = useState<number[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -106,13 +108,13 @@ export default function DetailDrawer({
           <div className="panel overflow-hidden p-2">
             {loading || prices === null ? (
               <div className="flex h-[120px] items-center justify-center text-[11px] text-ink-faint">
-                loading chart…
+                {tr.drawer.loadingChart}
               </div>
             ) : prices.length > 1 ? (
               <Sparkline data={prices} width={400} height={120} fill />
             ) : (
               <div className="flex h-[120px] items-center justify-center text-[11px] text-ink-faint">
-                no chart data
+                {tr.drawer.noChart}
               </div>
             )}
           </div>
@@ -120,18 +122,20 @@ export default function DetailDrawer({
 
         <div className="px-4">
           <div className="mb-3 flex items-center justify-between rounded-lg border border-line bg-bg-sunken px-3 py-2.5">
-            <span className="text-[12px] text-ink-dim">Long-tail signal</span>
+            <span className="text-[12px] text-ink-dim">{tr.drawer.signal}</span>
             <SignalMeter value={token.signal} />
           </div>
           <div className="mb-3 rounded-lg border border-line bg-bg-sunken p-3">
             <div className="mb-1 flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-amber">The read</span>
+              <span className="text-[11px] font-medium text-amber">
+                {tr.drawer.readTitle}
+              </span>
               <span className="text-[10px] text-ink-faint">
-                · a data point, not a call
+                {tr.drawer.readNote}
               </span>
             </div>
             <p className="text-[11.5px] leading-relaxed text-ink-dim">
-              {readToken(token)}
+              {readToken(token, lang)}
             </p>
           </div>
         </div>
@@ -145,19 +149,16 @@ export default function DetailDrawer({
         )}
 
         <dl className="grid grid-cols-2 gap-px bg-line px-4 pb-4 [&>div]:bg-bg-raised [&>div]:p-3">
-          <Row label="Market cap" value={fmtUsdCompact(token.marketCap)} />
-          <Row label="24h volume" value={fmtUsdCompact(token.volume)} />
-          <Row label="Flow (vol/mcap)" value={fmtRatio(token.flowRatio)} />
-          <Row label="FDV / mcap" value={fmtRatio(token.fdvMcap)} />
-          <Row label="Rank" value={token.rank ? `#${token.rank}` : "—"} />
-          <Row
-            label="Pulse"
-            value={<Pct value={token.pulse} />}
-          />
-          <Row label="1h" value={<Pct value={token.change1h} />} />
-          <Row label="7d" value={<Pct value={token.change7d} />} />
-          <Row label="From ATH" value={<Pct value={token.athChange} />} />
-          <Row label="From ATL" value={<Pct value={token.atlChange} />} />
+          <Row label={tr.drawer.rows.marketCap} value={fmtUsdCompact(token.marketCap)} />
+          <Row label={tr.drawer.rows.volume24h} value={fmtUsdCompact(token.volume)} />
+          <Row label={tr.drawer.rows.flow} value={fmtRatio(token.flowRatio)} />
+          <Row label={tr.drawer.rows.fdvMcap} value={fmtRatio(token.fdvMcap)} />
+          <Row label={tr.drawer.rows.rank} value={token.rank ? `#${token.rank}` : "—"} />
+          <Row label={tr.drawer.rows.pulse} value={<Pct value={token.pulse} />} />
+          <Row label={tr.drawer.rows.h1} value={<Pct value={token.change1h} />} />
+          <Row label={tr.drawer.rows.d7} value={<Pct value={token.change7d} />} />
+          <Row label={tr.drawer.rows.fromAth} value={<Pct value={token.athChange} />} />
+          <Row label={tr.drawer.rows.fromAtl} value={<Pct value={token.atlChange} />} />
         </dl>
 
         <footer className="mt-auto border-t border-line p-4">
@@ -167,11 +168,10 @@ export default function DetailDrawer({
             rel="noopener noreferrer"
             className="text-[12px] text-amber hover:underline"
           >
-            View {token.symbol} on CoinGecko →
+            {tr.drawer.viewOn(token.symbol)}
           </a>
           <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-            Signals are deterministic math over public CoinGecko fields, for
-            discovery only. Not financial advice.
+            {tr.drawer.disclaimer}
           </p>
         </footer>
       </aside>
