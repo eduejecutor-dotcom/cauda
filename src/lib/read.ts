@@ -168,12 +168,16 @@ export function readToken(t: ScoredToken, lang: Lang = "en"): string {
   return sentences.join(" ");
 }
 
-export type ChainRisk = "ok" | "caution" | "risk";
+export type ChainRisk = "ok" | "caution";
+
+/** Why the verdict landed where it did — drives the explanatory text, not the flag color. */
+export type ChainReason = "clean" | "authority" | "concentration" | "bridged";
 
 export interface ChainVerdict {
   level: ChainRisk;
   /** True when an open authority is almost certainly a bridge, not a rug. */
   bridged: boolean;
+  reason: ChainReason;
 }
 
 /** A large global market cap with an open authority is a bridge tell. */
@@ -186,12 +190,17 @@ function nameSaysBridged(name: string | null | undefined): boolean {
 }
 
 /**
- * On-chain verdict. Open mint or freeze authority is a known rug vector
- * (red) — UNLESS the asset is a bridged / wrapped version of an established
- * token, in which case the open authority is almost certainly the bridge,
- * not a scam (bridged). We treat it as bridged when the name says so
- * (e.g. "Wormhole Bridged HYPE") or the global cap is large. Clean
- * authorities but very concentrated ownership is a caution (thin float /
+ * On-chain verdict, two levels only: ok (green) or caution (amber). We never
+ * paint a token red — an open authority or heavy concentration is surfaced as
+ * caution with a plain-language reason, so a legitimate project is never
+ * labelled a "rug". `reason` carries the detail (open authority, concentrated
+ * ownership, or a bridged/wrapped asset) for the text; the flag stays amber.
+ *
+ * Open mint or freeze authority is a known rug vector, so it's a caution —
+ * unless the asset is a bridged / wrapped version of an established token
+ * (name says so, e.g. "Wormhole Bridged HYPE", or the global cap is large),
+ * where the open authority is almost certainly the bridge, not a scam. Clean
+ * authorities but very concentrated ownership is also a caution (thin float /
  * dump risk). Otherwise ok.
  */
 export function chainVerdict(
@@ -207,12 +216,12 @@ export function chainVerdict(
       nameSaysBridged(name) ||
       (typeof marketCap === "number" && marketCap >= BRIDGED_CAP);
     return likelyBridged
-      ? { level: "caution", bridged: true }
-      : { level: "risk", bridged: false };
+      ? { level: "caution", bridged: true, reason: "bridged" }
+      : { level: "caution", bridged: false, reason: "authority" };
   }
   if (typeof top10Pct === "number" && top10Pct >= 0.85)
-    return { level: "caution", bridged: false };
-  return { level: "ok", bridged: false };
+    return { level: "caution", bridged: false, reason: "concentration" };
+  return { level: "ok", bridged: false, reason: "clean" };
 }
 
 export interface HoldingLite {

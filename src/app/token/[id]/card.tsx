@@ -28,7 +28,6 @@ const TIER_LABEL: Record<TailTier, string> = {
 const VERDICT: Record<ChainRisk, { label: string; color: string }> = {
   ok: { label: "On-chain: OK", color: UP },
   caution: { label: "On-chain: Caution", color: AMBER },
-  risk: { label: "On-chain: High rug risk", color: DOWN },
 };
 
 function Logo() {

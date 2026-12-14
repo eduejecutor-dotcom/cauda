@@ -286,9 +286,10 @@ function ChainPanel({
         token.marketCap,
         token.name,
       )
-    : { level: "ok" as ChainRisk, bridged: false };
+    : { level: "ok" as ChainRisk, bridged: false, reason: "clean" as const };
   const level = verdict.level;
   const bridged = verdict.bridged;
+  const reason = verdict.reason;
   return (
     <div className="mb-3 rounded-lg border border-line bg-bg-sunken p-3">
       <div className="mb-2 flex items-center gap-1.5">
@@ -347,11 +348,11 @@ function ChainPanel({
             </div>
           )}
           <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-            {bridged
+            {reason === "bridged"
               ? t.chain.bridgedText
-              : level === "risk"
-                ? t.chain.riskText
-                : level === "caution"
+              : reason === "authority"
+                ? t.chain.authorityText
+                : reason === "concentration"
                   ? t.chain.cautionText
                   : t.chain.okText}
           </p>
@@ -381,11 +382,6 @@ function RiskFlag({
       label: t.chain.flagCaution,
       cls: "border-amber/40 bg-amber/10 text-amber",
     },
-    risk: {
-      emoji: "🔴",
-      label: t.chain.flagRisk,
-      cls: "border-down/40 bg-down/10 text-down",
-    },
   };
   const m = meta[level];
   const label = bridged ? t.chain.flagBridged : m.label;
@@ -412,13 +408,12 @@ function ShareX({
   t: Dict;
   lang: "en" | "es";
 }) {
-  const emoji = { ok: "🟢", caution: "🟠", risk: "🔴" }[level];
+  const emoji = { ok: "🟢", caution: "🟠" }[level];
   const label = bridged
     ? t.chain.flagBridged
     : {
         ok: t.chain.flagOk,
         caution: t.chain.flagCaution,
-        risk: t.chain.flagRisk,
       }[level];
   const origin =
     typeof window !== "undefined"
