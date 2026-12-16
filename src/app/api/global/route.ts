@@ -3,7 +3,7 @@ import { getGlobal, CoinGeckoError } from "@/lib/coingecko";
 import { isMock } from "@/lib/env";
 
 export const runtime = "nodejs";
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export async function GET() {
   if (isMock()) {

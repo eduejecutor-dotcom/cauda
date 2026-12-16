@@ -53,7 +53,7 @@ export class CoinGeckoError extends Error {
 
 async function cg<T>(
   path: string,
-  { revalidate = 60 }: { revalidate?: number } = {},
+  { revalidate = 900 }: { revalidate?: number } = {},
 ): Promise<T> {
   const url = `${base()}${path}`;
   const res = await fetch(url, {
@@ -117,7 +117,7 @@ export async function getSolanaMarkets(pages = 2): Promise<RawMarket[]> {
       `/coins/markets?vs_currency=usd&category=solana-ecosystem` +
         `&order=market_cap_desc&per_page=250&page=${page}` +
         `&sparkline=true&price_change_percentage=1h,24h,7d`,
-      { revalidate: 90 },
+      { revalidate: 900 },
     );
     out.push(...batch);
     if (batch.length < 250) break; // no more pages
@@ -132,7 +132,7 @@ export async function getMarketsByIds(ids: string[]): Promise<RawMarket[]> {
     `/coins/markets?vs_currency=usd&ids=${ids.map(encodeURIComponent).join(",")}` +
       `&order=market_cap_desc&per_page=50&page=1` +
       `&sparkline=false&price_change_percentage=1h,24h,7d`,
-    { revalidate: 120 },
+    { revalidate: 900 },
   );
 }
 
@@ -142,13 +142,13 @@ export async function getMajors(): Promise<RawMarket[]> {
     `/coins/markets?vs_currency=usd&ids=bitcoin,solana` +
       `&order=market_cap_desc&per_page=10&page=1` +
       `&sparkline=false&price_change_percentage=1h,24h,7d`,
-    { revalidate: 90 },
+    { revalidate: 900 },
   );
 }
 
 export async function getGlobal(): Promise<GlobalData> {
   const wrapped = await cg<{ data: GlobalData }>(`/global`, {
-    revalidate: 300,
+    revalidate: 1800,
   });
   return wrapped.data;
 }
@@ -206,6 +206,6 @@ export async function getMarketChart(
 ): Promise<MarketChart> {
   return cg<MarketChart>(
     `/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${encodeURIComponent(days)}`,
-    { revalidate: 120 },
+    { revalidate: 900 },
   );
 }

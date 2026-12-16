@@ -3,7 +3,7 @@ import { getMarketChart, CoinGeckoError } from "@/lib/coingecko";
 import { isMock } from "@/lib/env";
 
 export const runtime = "nodejs";
-export const revalidate = 120;
+export const revalidate = 900;
 
 function mockChart(id: string, days: string): [number, number][] {
   const points = days === "1" ? 48 : days === "7" ? 84 : days === "90" ? 90 : 120;

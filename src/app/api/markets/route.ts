@@ -10,7 +10,7 @@ import { mockMarkets, mockMajors } from "@/lib/mock";
 import { isMock } from "@/lib/env";
 
 export const runtime = "nodejs";
-export const revalidate = 90;
+export const revalidate = 900;
 
 export async function GET() {
   try {
@@ -39,7 +39,7 @@ export async function GET() {
       {
         headers: {
           "cache-control":
-            "s-maxage=90, stale-while-revalidate=300",
+            "s-maxage=900, stale-while-revalidate=1800",
         },
       },
     );
